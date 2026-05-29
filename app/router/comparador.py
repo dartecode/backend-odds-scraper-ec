@@ -231,3 +231,28 @@ def comparar_todas_cuotas_por_partido_y_mercado(
     respuesta["comparacion"] = list(selecciones.values())
 
     return respuesta
+
+@router.get("/partido/{partido_id}/mercado/{mercado}/historial")
+def historial_cuotas(
+    partido_id: int,
+    mercado: str,
+    seleccion: str | None = None,
+    linea: float | None = None,
+    db: Session = Depends(get_db)
+):
+    query = text("""
+        SELECT *
+        FROM vw_cuotas_historial
+        WHERE partido_id = :partido_id
+          AND mercado = :mercado
+          AND (:seleccion IS NULL OR seleccion = :seleccion)
+          AND (:linea IS NULL OR linea = :linea)
+        ORDER BY fecha_captura ASC
+    """)
+
+    return db.execute(query, {
+        "partido_id": partido_id,
+        "mercado": mercado,
+        "seleccion": seleccion,
+        "linea": linea
+    }).mappings().all()
