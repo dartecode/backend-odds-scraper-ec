@@ -13,18 +13,15 @@ router = APIRouter(
 @router.get("/")
 def obtener_partidos(db: Session = Depends(get_db)):
     query = text("""
+                 
         SELECT
-            partido_id,
+            id AS partido_id,
             equipo_local,
             equipo_visitante,
             fecha_partido
-        FROM vw_mejores_cuotas
-        GROUP BY
-            partido_id,
-            equipo_local,
-            equipo_visitante,
-            fecha_partido
-        ORDER BY fecha_partido ASC
+        FROM partido
+        WHERE activo = true
+        ORDER BY fecha_partido;
     """)
 
     result = db.execute(query)
@@ -45,12 +42,12 @@ def obtener_partidos(db: Session = Depends(get_db)):
 def obtener_partido_por_id(partido_id: int, db: Session = Depends(get_db)):
     query = text("""
         SELECT
-            partido_id,
+            id AS partido_id,
             equipo_local,
             equipo_visitante,
             fecha_partido
-        FROM vw_mejores_cuotas
-        WHERE partido_id = :partido_id
+        FROM partido
+        WHERE id = :partido_id
         GROUP BY
             partido_id,
             equipo_local,

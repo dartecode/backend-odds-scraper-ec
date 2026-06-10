@@ -17,23 +17,50 @@ def comparar_cuotas_por_partido_y_mercado(
     db: Session = Depends(get_db)
 ):
     query = text("""
+        WITH mercado_filtrado AS (
+            SELECT id, codigo, nombre
+            FROM mercado
+            WHERE codigo = :mercado
+        ),
+        ultimas AS (
+            SELECT DISTINCT ON (
+                c.partido_id,
+                c.mercado_id,
+                c.seleccion_id,
+                c.casa_apuesta_id,
+                c.linea
+            )
+                c.*
+            FROM cuota c
+            JOIN mercado_filtrado mf ON mf.id = c.mercado_id
+            WHERE c.partido_id = :partido_id
+            ORDER BY
+                c.partido_id,
+                c.mercado_id,
+                c.seleccion_id,
+                c.casa_apuesta_id,
+                c.linea,
+                c.fecha_captura DESC
+        )
         SELECT
-            partido_id,
-            equipo_local,
-            equipo_visitante,
-            fecha_partido,
-            mercado,
-            mercado_nombre,
-            seleccion,
-            seleccion_nombre,
-            linea,
-            cuota,
-            casa_apuesta,
-            fecha_captura
-        FROM vw_mejores_cuotas
-        WHERE partido_id = :partido_id
-          AND mercado = :mercado
-        ORDER BY seleccion ASC, cuota DESC
+            p.id AS partido_id,
+            p.equipo_local,
+            p.equipo_visitante,
+            p.fecha_partido,
+            mf.codigo AS mercado,
+            mf.nombre AS mercado_nombre,
+            sm.codigo AS seleccion,
+            sm.nombre AS seleccion_nombre,
+            u.linea,
+            u.cuota,
+            ca.nombre AS casa_apuesta,
+            u.fecha_captura
+        FROM ultimas u
+        JOIN partido p ON p.id = u.partido_id
+        JOIN mercado_filtrado mf ON mf.id = u.mercado_id
+        JOIN casa_apuesta ca ON ca.id = u.casa_apuesta_id
+        JOIN selecciones_mercado sm ON sm.id = u.seleccion_id
+        ORDER BY sm.codigo ASC, u.linea ASC, ca.nombre ASC;
     """)
 
     result = db.execute(query, {
